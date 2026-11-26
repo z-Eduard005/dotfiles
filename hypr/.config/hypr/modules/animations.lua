@@ -128,6 +128,11 @@ hl.layer_rule({
   animation = "slide top"
 })
 
+hl.layer_rule({
+  match = { namespace = "^(awww|awww-daemon|hypridle)$" },
+  animation = "fade"
+})
+
 hl.animation({
   leaf = "layers",
   enabled = true,

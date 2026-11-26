@@ -109,6 +109,7 @@
     "exec": "~/.config/waybar/scripts/cava-bars.sh",
     "restart-interval": 5,
     "hide-empty-text": true,
+    "tooltip": false,
   },
 
   "hyprland/language": {
@@ -116,6 +117,7 @@
     "format-en": "EN",
     "format-ru": "RU",
     "format-uk": "UA",
+    "tooltip": false,
   },
 
   "group/group-volume": {

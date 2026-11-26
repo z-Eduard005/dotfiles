@@ -9,9 +9,21 @@ vpn_active() {
     return 1
 }
 
-wifi_iface=$(awk 'NR > 2 && $1 ~ /:$/ { sub(/:$/, "", $1); print $1; exit }' /proc/net/wireless 2>/dev/null)
+essid=$(nmcli -t -f NAME,TYPE con show --active 2>/dev/null | awk -F: '$2 ~ /wireless/ {print $1; exit}')
 
-if [ -z "$wifi_iface" ]; then
+# live signal from the driver: nmcli's AP list rescans and blocks for seconds
+wifi_dev=$(nmcli -t -f DEVICE,TYPE,STATE dev 2>/dev/null | awk -F: '$2 == "wifi" && $3 == "connected" {print $1; exit}')
+signal=0
+if [ -n "$wifi_dev" ]; then
+    dbm=$(iw dev "$wifi_dev" link 2>/dev/null | awk '/signal:/ {print int($2); exit}')
+    if [ -n "$dbm" ]; then
+        signal=$(((dbm + 100) * 2))
+        [ "$signal" -lt 0 ] && signal=0
+        [ "$signal" -gt 100 ] && signal=100
+    fi
+fi
+
+if [ -z "$essid" ]; then
     if nmcli -t -f TYPE,STATE dev 2>/dev/null | grep -q "^ethernet:connected"; then
         if vpn_active; then
             echo "$ICON_DIR/wifi-cog.svg"
@@ -32,14 +44,11 @@ if [ -z "$wifi_iface" ]; then
     exit 0
 fi
 
-quality=$(awk -v iface="$wifi_iface:" '$1 == iface {print int($3 * 100 / 70)}' /proc/net/wireless 2>/dev/null)
-essid=$(nmcli -t -f NAME,TYPE con show --active 2>/dev/null | awk -F: '$2 ~ /wireless/ {print $1; exit}')
-
-if [ "$quality" -le 25 ]; then
+if [ "${signal:-0}" -le 25 ]; then
     icon="wifi-zero.svg"
-elif [ "$quality" -le 50 ]; then
+elif [ "${signal:-0}" -le 50 ]; then
     icon="wifi-low.svg"
-elif [ "$quality" -le 75 ]; then
+elif [ "${signal:-0}" -le 75 ]; then
     icon="wifi-high.svg"
 else
     icon="wifi.svg"
@@ -51,4 +60,4 @@ if vpn_active; then
 fi
 
 echo "$ICON_DIR/$icon"
-echo "${essid:-Wi-Fi} ${quality}%${suffix:-}"
+echo "${essid} ${signal:-0}%${suffix:-}"
