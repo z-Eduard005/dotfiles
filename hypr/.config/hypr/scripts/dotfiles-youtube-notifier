@@ -85,12 +85,15 @@ watch() {
         grep -qx "$id" "$SEEN/$ch" && continue
         printf '%s\n' "$id" >> "$SEEN/$ch"
         title="$(sed 's/&amp;/\&/g; s/&quot;/"/g; s/&#39;/'"'"'/g; s/&lt;/</g; s/&gt;/>/g' <<<"$title")"
-        [[ "$(notify-send -i "$ICON" -a "Youtube Channels Notifier" -A watch=Watch "$author" "$title")" == watch ]] && {
+
+        (
+          action="$(timeout 300 notify-send -i "$ICON" -a "Youtube Channels Notifier" -A watch=Watch "$author" "$title" || true)"
+          [[ "$action" == watch ]] || exit 0
           has xdg-open && xdg-open "https://www.youtube.com/watch?v=$id" &
           if has swaync-client; then
             swaync-client -t -sw || true
           fi
-        }
+        ) &
       done
     done
     sleep "$INTERVAL"
